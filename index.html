@@ -1,1063 +1,597 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Zorionak eta Urte Berri On 2027</title>
-<style>
-  :root {
-    --bg-dark: #07131d;
-    --gold: #f5d380;
-    --text-light: #fff9ee;
-    --neon-main: #ff5e7e;
-    --neon-gold: #ffe082;
-  }
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  html, body {
-    margin: 0; padding: 0;
-    width: 100%; height: 100%;
-    height: 100dvh;
-    overflow: hidden;
-    background: #050c13;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    touch-action: manipulation;
-  }
-
-  #app-frame {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    max-width: 540px;
-    max-height: 100dvh;
-    overflow: hidden;
-    background: var(--bg-dark);
-    box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
-  }
-
-  .screen {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-  .screen.active { display: flex; }
-
-  /* PANTALLA DE CARGA MANUAL */
-  #loader-screen {
-    background: radial-gradient(circle at top, #183247, #07131d);
-    color: var(--text-light);
-    padding: 24px;
-    text-align: center;
-    z-index: 100;
-  }
-  #loader-screen h2 { color: var(--gold); margin: 0 0 8px; font-size: 1.35rem; }
-  #loader-screen p { font-size: 0.92rem; opacity: 0.92; max-width: 360px; margin: 0 auto 12px; }
-  #diag-msg {
-    font-size: 0.8rem; color: #fecaca;
-    background: rgba(0, 0, 0, 0.35);
-    padding: 8px 12px; border-radius: 8px;
-    max-width: 360px; width: 100%; margin-bottom: 12px;
-    word-break: break-word; display: none;
-  }
-  .file-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin: 12px 0 18px; }
-  .file-btn {
-    position: relative; overflow: hidden;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(245, 211, 128, 0.45);
-    color: var(--text-light);
-    padding: 12px 16px; border-radius: 12px;
-    font-size: 0.95rem; font-weight: 600;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .file-btn.ok { border-color: #4ade80; background: rgba(74, 222, 128, 0.15); }
-  .file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 100px; }
-  #btn-start-manual {
-    background: linear-gradient(135deg, #c9343a, #8f1d22);
-    color: white; border: none; padding: 14px 28px; border-radius: 999px;
-    font-size: 1rem; font-weight: 700;
-  }
-  #btn-start-manual:disabled { opacity: 0.4; }
-
-  /* ESCENA 1 */
-  #scene1 {
-    background: radial-gradient(ellipse at 50% 35%, #19354f 0%, #0d1f30 55%, #060f18 100%);
-    z-index: 20;
-    transition: opacity 0.8s ease;
-  }
-  #scene1.fade-out { opacity: 0; pointer-events: none; }
-  #scene1-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .continue-btn {
-    position: absolute;
-    bottom: max(34px, env(safe-area-inset-bottom) + 20px);
-    z-index: 25;
-    background: rgba(15, 28, 42, 0.78);
-    border: 1.5px solid rgba(245, 211, 128, 0.82);
-    color: var(--gold);
-    padding: 14px 26px;
-    border-radius: 999px;
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    animation: pulseBtn 2.4s ease-in-out infinite;
-  }
-  @keyframes pulseBtn {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.03); }
-  }
-
-  /* ESCENA 2 */
-  #scene2 { background: #000; z-index: 10; overflow: hidden; }
-  #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
-  #bg-img {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    pointer-events: none;
-  }
-  #scene-map {
-    position: absolute; left: 0; top: 0;
-    width: 100%; height: 100%;
-    transform-origin: top left;
-  }
-
-  /* Letrero neón superior interactivo */
-  #neon-banner {
-    position: absolute;
-    top: max(16px, env(safe-area-inset-top) + 8px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 22;
-    width: min(92%, 480px);
-    text-align: center;
-    cursor: pointer;
-    padding: 8px 14px;
-    border-radius: 16px;
-    background: rgba(8, 13, 22, 0.42);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 224, 130, 0.38);
-    transition: transform 0.18s ease;
-  }
-  #neon-banner:active { transform: translateX(-50%) scale(0.96); }
-  .neon-text {
-    font-size: clamp(1.02rem, 4.6vw, 1.65rem);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    color: #fff6fa;
-    text-shadow:
-      0 0 6px #fff,
-      0 0 14px var(--neon-main),
-      0 0 28px var(--neon-main),
-      0 0 44px rgba(255, 94, 126, 0.75);
-    animation: neonPulse 2.8s ease-in-out infinite;
-  }
-  .neon-sub {
-    display: block;
-    margin-top: 2px;
-    font-size: clamp(0.95rem, 4.2vw, 1.45rem);
-    color: #fffdf2;
-    text-shadow:
-      0 0 6px #fff,
-      0 0 14px var(--neon-gold),
-      0 0 28px rgba(245, 211, 128, 0.85);
-  }
-  @keyframes neonPulse {
-    0%, 100% { opacity: 1; filter: brightness(1); }
-    48% { opacity: 0.96; filter: brightness(1.08); }
-    50% { opacity: 0.84; filter: brightness(0.92); }
-    52% { opacity: 1; filter: brightness(1.12); }
-  }
-
-  /* Personas por encima de la ventana para que tocarlas nunca dispare el Grinch */
-  .person {
-    position: absolute;
-    transform-origin: 50% 100%;
-    cursor: pointer;
-    will-change: transform;
-    z-index: 10;
-  }
-  .person-inner {
-    width: 100%; height: 100%;
-    position: relative;
-    transform-origin: 50% 100%;
-  }
-  .person canvas {
-    width: 100%; height: 100%;
-    display: block;
-    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.38));
-  }
-  .person-shadow {
-    position: absolute;
-    left: 14%; right: 14%; bottom: -2.5%; height: 6.5%;
-    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0) 74%);
-    pointer-events: none;
-    z-index: -1;
-  }
-
-  @keyframes idleEl {
-    0%, 100% { transform: translateY(0px) rotate(0deg); }
-    50% { transform: translateY(-2.2px) rotate(-0.55deg); }
-  }
-  @keyframes idleElla {
-    0%, 100% { transform: translateY(0px) rotate(0deg); }
-    50% { transform: translateY(-1.9px) rotate(0.6deg); }
-  }
-  #el-wrap.idle .person-inner { animation: idleEl 4.3s ease-in-out infinite; }
-  #ella-wrap.idle .person-inner { animation: idleElla 3.9s ease-in-out -1.7s infinite; }
-
-  @keyframes singEl {
-    0%, 100% { transform: translateY(0px) rotate(-2.6deg); }
-    25% { transform: translateY(-10px) rotate(0deg); }
-    50% { transform: translateY(0px) rotate(2.6deg); }
-    75% { transform: translateY(-9px) rotate(0deg); }
-  }
-  @keyframes singElla {
-    0%, 100% { transform: translateY(0px) rotate(2.8deg); }
-    25% { transform: translateY(-11px) rotate(0deg); }
-    50% { transform: translateY(0px) rotate(-2.8deg); }
-    75% { transform: translateY(-10px) rotate(0deg); }
-  }
-  #el-wrap.singing .person-inner { animation: singEl 0.9s ease-in-out infinite; }
-  #ella-wrap.singing .person-inner { animation: singElla 0.86s ease-in-out -0.22s infinite; }
-
-  #fx-canvas {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    pointer-events: none;
-    z-index: 12;
-  }
-
-  .hotspot {
-    position: absolute;
-    z-index: 8;
-    cursor: pointer;
-  }
-  #window-zone {
-    z-index: 3;
-  }
-
-  /* Calcetines */
-  .sock-zone {
-    transform-origin: 50% 10%;
-    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .sock-zone.stuffed {
-    transform: scaleX(1.24) scaleY(1.04) rotate(var(--sock-tilt, 0deg));
-  }
-  .sock-bulge {
-    position: absolute;
-    left: 10%; right: 10%; top: 18%; bottom: 6%;
-    border-radius: 46% 46% 52% 48%;
-    pointer-events: none;
-    opacity: 0;
-    box-shadow:
-      inset 0 0 12px rgba(255, 232, 175, 0.45),
-      0 6px 14px rgba(0, 0, 0, 0.35);
-    background: radial-gradient(circle at 50% 45%, rgba(255, 244, 214, 0.24), rgba(0, 0, 0, 0) 75%);
-    transition: opacity 0.28s ease;
-  }
-  .sock-zone.stuffed .sock-bulge { opacity: 1; }
-  .sock-gift-top {
-    position: absolute;
-    left: 18%; right: 18%; top: -26%; height: 46%;
-    border-radius: 5px 5px 2px 2px;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(18px) scale(0.85);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    transition: opacity 0.28s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .sock-gift-top::before {
-    content: ""; position: absolute; left: 43%; top: 0; width: 14%; height: 100%;
-    background: var(--ribbon, #fde047);
-  }
-  .sock-gift-top::after {
-    content: ""; position: absolute; top: 40%; left: 0; height: 18%; width: 100%;
-    background: var(--ribbon, #fde047);
-  }
-  .sock-zone.stuffed .sock-gift-top { opacity: 1; transform: translateY(0px) scale(1); }
-
-  #scene2-hint {
-    position: absolute;
-    bottom: max(24px, env(safe-area-inset-bottom) + 12px);
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(10, 18, 28, 0.78);
-    color: var(--gold);
-    border: 1px solid rgba(245, 211, 128, 0.55);
-    padding: 10px 20px;
-    border-radius: 999px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    z-index: 16;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.8s ease;
-    white-space: nowrap;
-  }
-  #scene2-hint.visible { opacity: 1; }
-
-  /* SUSTO DEL GRINCH */
-  #grinch-jumpscare {
-    position: absolute;
-    inset: 0;
-    z-index: 120;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: #071908;
-    overflow: hidden;
-  }
-  #grinch-jumpscare.active {
-    display: flex;
-    animation: grinchFlash 0.14s infinite alternate, grinchShake 0.08s infinite;
-  }
-  #grinch-canvas {
-    width: 100%;
-    height: 100%;
-    transform: scale(1.18);
-  }
-  @keyframes grinchFlash {
-    from { background: #09240b; }
-    to { background: #4a0d16; }
-  }
-  @keyframes grinchShake {
-    0% { transform: translate(-7px, 4px) rotate(-1.5deg); }
-    50% { transform: translate(7px, -5px) rotate(1.5deg); }
-    100% { transform: translate(-4px, -3px) rotate(-1deg); }
-  }
-
-  #closed-screen {
-    z-index: 150;
-    background: #050b10;
-    color: #cbd5e1;
-    text-align: center;
-    padding: 28px;
-    gap: 14px;
-  }
-  #closed-screen button {
-    background: #1e293b;
-    color: #f8fafc;
-    border: 1px solid #475569;
-    padding: 12px 22px;
-    border-radius: 999px;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Etiquetas para que parezca una app nativa en iPhone -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Tensión">
+    <title>Control de Tensión</title>
+    
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para gráficos de evolución -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF para exportar informes en PDF (como tenías en tu app) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <!-- Iconos FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Fuente nativa de Apple y ajustes táctiles */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* Animación suave para modales y tarjetas */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Ocultar scrollbar en tablas horizontales */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
 </head>
-<body>
-<div id="app-frame">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
-  <!-- PANTALLA DE SELECCIÓN MANUAL -->
-  <div id="loader-screen" class="screen active">
-    <h2>Cargando felicitación…</h2>
-    <p>Si algún archivo no carga automáticamente desde la carpeta, selecciónalo aquí:</p>
-    <div id="diag-msg"></div>
-    <div class="file-list">
-      <label class="file-btn" id="lbl-fondo"><span>fondo.png</span><span class="st">Falta</span><input type="file" accept="image/*" data-key="fondo"></label>
-      <label class="file-btn" id="lbl-el"><span>el.png</span><span class="st">Falta</span><input type="file" accept="image/*" data-key="el"></label>
-      <label class="file-btn" id="lbl-ella"><span>ella.png</span><span class="st">Falta</span><input type="file" accept="image/*" data-key="ella"></label>
-      <label class="file-btn" id="lbl-cancion"><span>cancion.mp3</span><span class="st">Falta</span><input type="file" accept="audio/*" data-key="cancion"></label>
+    <!-- Cabecera fija estilo iOS -->
+    <header class="bg-white/90 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200 px-4 py-3 flex justify-between items-center shadow-sm">
+        <div class="flex items-center space-x-2">
+            <div class="bg-rose-500 text-white p-2 rounded-xl shadow-sm">
+                <i class="fa-solid fa-heart-pulse text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 leading-tight">Control Tensión</h1>
+                <p class="text-[11px] text-slate-500 font-medium">Guardado local en iPhone</p>
+            </div>
+        </div>
+        <button onclick="openSettingsModal()" class="p-2 text-slate-500 hover:text-slate-800 active:scale-95 transition">
+            <i class="fa-solid fa-gear text-xl"></i>
+        </button>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 w-full max-w-2xl mx-auto p-4 space-y-5">
+
+        <!-- Tarjeta de Resumen (Última medición y promedio) -->
+        <section class="grid grid-cols-2 gap-3 fade-in">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Última toma</span>
+                <div class="mt-2 flex items-baseline space-x-1">
+                    <span id="lastSysDia" class="text-2xl font-extrabold text-slate-800">--/--</span>
+                    <span class="text-xs text-slate-500">mmHg</span>
+                </div>
+                <div id="lastStatusBadge" class="mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 w-fit">
+                    Sin datos
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pulso / Media</span>
+                <div class="mt-2 flex items-baseline space-x-1">
+                    <span id="lastPulse" class="text-2xl font-extrabold text-rose-500">--</span>
+                    <span class="text-xs text-slate-500">bpm</span>
+                </div>
+                <p class="mt-2 text-[11px] text-slate-500">
+                    Media: <strong id="avgSysDia" class="text-slate-700">--/--</strong>
+                </p>
+            </div>
+        </section>
+
+        <!-- Formulario para añadir nueva toma -->
+        <section class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 fade-in">
+            <h2 class="text-sm font-bold text-slate-800 mb-4 flex items-center">
+                <i class="fa-solid fa-plus-circle text-rose-500 mr-2"></i> Nueva Medición
+            </h2>
+            <form id="tensionForm" class="space-y-4">
+                <div class="grid grid-cols-3 gap-3">
+                    <!-- Sistólica (Alta) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1 text-center">Alta (SIS)</label>
+                        <input type="number" id="sysInput" placeholder="120" min="50" max="260" required
+                            class="w-full text-center text-xl font-bold py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none transition">
+                    </div>
+                    <!-- Diastólica (Baja) -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1 text-center">Baja (DIA)</label>
+                        <input type="number" id="diaInput" placeholder="80" min="30" max="180" required
+                            class="w-full text-center text-xl font-bold py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none transition">
+                    </div>
+                    <!-- Pulso -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1 text-center">Pulso</label>
+                        <input type="number" id="pulseInput" placeholder="70" min="30" max="220" required
+                            class="w-full text-center text-xl font-bold py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Notas y fecha -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="datetime-local" id="dateInput" required
+                        class="w-full text-sm py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-slate-700">
+                    <input type="text" id="noteInput" placeholder="Nota opcional (ej: en reposo, mañana...)"
+                        class="w-full text-sm py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-slate-700">
+                </div>
+
+                <button type="submit"
+                    class="w-full bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white font-bold py-3.5 rounded-2xl shadow-md shadow-rose-200 transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Guardar Registro</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Gráfico de Evolución -->
+        <section class="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 fade-in">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center">
+                    <i class="fa-solid fa-chart-line text-indigo-500 mr-2"></i> Evolución Reciente
+                </h2>
+                <span class="text-[11px] text-slate-400">Últimas 15 tomas</span>
+            </div>
+            <div class="relative h-56 w-full">
+                <canvas id="tensionChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Historial de Registros -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden fade-in">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+                <h2 class="text-sm font-bold text-slate-800 flex items-center">
+                    <i class="fa-solid fa-clock-rotate-left text-emerald-500 mr-2"></i> Historial
+                </h2>
+                <button onclick="exportPDF()"
+                    class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-file-pdf text-rose-500"></i>
+                    <span>Exportar PDF</span>
+                </button>
+            </div>
+            
+            <div id="recordsList" class="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                <!-- Los registros se cargan dinámicamente aquí -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal de Ajustes / Importar / Exportar JSON (para traer datos de tu NAS) -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl fade-in space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-900">Gestión de Datos</h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs text-slate-500 leading-relaxed">
+                Tus datos se guardan localmente en tu iPhone. Puedes importar tu antiguo archivo <strong>tension.json</strong> del NAS o hacer copias de seguridad.
+            </p>
+
+            <div class="space-y-2.5 pt-2">
+                <!-- Importar JSON -->
+                <label class="w-full flex items-center justify-center space-x-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold py-3 px-4 rounded-2xl cursor-pointer transition text-sm">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span>Importar tension.json</span>
+                    <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)">
+                </label>
+
+                <!-- Exportar JSON -->
+                <button onclick="exportJSON()"
+                    class="w-full flex items-center justify-center space-x-2 bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold py-3 px-4 rounded-2xl transition text-sm">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>Exportar copia (.json)</span>
+                </button>
+
+                <!-- Borrar todo -->
+                <button onclick="confirmClearAll()"
+                    class="w-full flex items-center justify-center space-x-2 bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold py-3 px-4 rounded-2xl transition text-sm mt-4">
+                    <i class="fa-solid fa-trash"></i>
+                    <span>Borrar todos los datos</span>
+                </button>
+            </div>
+        </div>
     </div>
-    <button id="btn-start-manual" disabled>Continuar</button>
-  </div>
 
-  <!-- ESCENA 1 -->
-  <div id="scene1" class="screen">
-    <canvas id="scene1-canvas"></canvas>
-    <button id="btn-continue" class="continue-btn">Toca la pantalla para continuar</button>
-  </div>
-
-  <!-- ESCENA 2 -->
-  <div id="scene2" class="screen">
-    <div id="neon-banner" role="button" tabindex="0" aria-label="Cambiar letrero">
-      <div id="neon-content" class="neon-text">
-        Feliz Navidad
-        <span class="neon-sub">Eguberri on</span>
-      </div>
+    <!-- Notificación Toast (en lugar de alert()) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Mensaje
     </div>
 
-    <div id="stage">
-      <img id="bg-img" alt="Escena navideña">
-      <div id="scene-map">
-        <div id="window-zone" class="hotspot" aria-label="Ventana"></div>
-        <div id="fire-zone" class="hotspot" aria-label="Chimenea"></div>
-        <div id="tree-zone" class="hotspot" aria-label="Árbol de Navidad"></div>
+    <script>
+        // Clave de almacenamiento local en el navegador del iPhone
+        const STORAGE_KEY = 'tension_app_records_v1';
+        let records = [];
+        let chartInstance = null;
 
-        <div id="sock1-zone" class="hotspot sock-zone" style="--sock-tilt:-3deg;" aria-label="Calcetín 1">
-          <div class="sock-bulge"></div>
-          <div class="sock-gift-top" style="background:#dc2626; --ribbon:#fde047;"></div>
-        </div>
-        <div id="sock2-zone" class="hotspot sock-zone" style="--sock-tilt:2.5deg;" aria-label="Calcetín 2">
-          <div class="sock-bulge"></div>
-          <div class="sock-gift-top" style="background:#16a34a; --ribbon:#fef08a;"></div>
-        </div>
-        <div id="sock3-zone" class="hotspot sock-zone" style="--sock-tilt:4deg;" aria-label="Calcetín 3">
-          <div class="sock-bulge"></div>
-          <div class="sock-gift-top" style="background:#2563eb; --ribbon:#fbcfe8;"></div>
-        </div>
+        // Inicializar la aplicación al cargar la página
+        window.onload = function() {
+            setNowDateTime();
+            loadRecords();
+            renderAll();
+        };
 
-        <div id="el-wrap" class="person idle" aria-label="Él">
-          <div class="person-inner">
-            <div class="person-shadow"></div>
-            <canvas id="el-canvas"></canvas>
-          </div>
-        </div>
-
-        <div id="ella-wrap" class="person idle" aria-label="Ella">
-          <div class="person-inner">
-            <div class="person-shadow"></div>
-            <canvas id="ella-canvas"></canvas>
-          </div>
-        </div>
-
-        <canvas id="fx-canvas"></canvas>
-      </div>
-    </div>
-
-    <div id="scene2-hint">Toca algo de la escena</div>
-  </div>
-
-  <!-- SUSTO DEL GRINCH -->
-  <div id="grinch-jumpscare">
-    <canvas id="grinch-canvas"></canvas>
-  </div>
-
-  <!-- FALLBACK SI EL NAVEGADOR BLOQUEA window.close() -->
-  <div id="closed-screen" class="screen">
-    <p>¡El Grinch ha cerrado la fiesta!</p>
-    <button id="btn-reopen">Volver a empezar</button>
-  </div>
-
-</div>
-
-<audio id="song" loop preload="auto" playsinline></audio>
-
-<script>
-(() => {
-  const diagEl = document.getElementById('diag-msg');
-  function showDiag(msg) {
-    diagEl.style.display = 'block';
-    diagEl.textContent = msg;
-  }
-  window.addEventListener('error', (e) => showDiag('Error: ' + (e.message || 'desconocido')));
-
-  const LAYOUT = {
-    window: { x: 0.545, y: 0.300, w: 0.145, h: 0.215 },
-    fire:   { x: 0.105, y: 0.565, w: 0.115, h: 0.165 },
-    tree:   { x: 0.675, y: 0.215, w: 0.310, h: 0.440 },
-    sock1:  { x: 0.052, y: 0.432, w: 0.088, h: 0.142 },
-    sock2:  { x: 0.281, y: 0.442, w: 0.052, h: 0.102 },
-    sock3:  { x: 0.326, y: 0.446, w: 0.052, h: 0.108 },
-    el:     { x: 0.277, y: 0.345, w: 0.282, h: 0.495 },
-    ella:   { x: 0.467, y: 0.375, w: 0.276, h: 0.465 }
-  };
-
-  const TREE_LIGHTS = [
-    [0.50,0.08],[0.42,0.16],[0.56,0.18],[0.36,0.26],[0.48,0.25],[0.62,0.27],
-    [0.30,0.36],[0.43,0.35],[0.55,0.37],[0.68,0.36],[0.24,0.47],[0.36,0.46],
-    [0.49,0.48],[0.61,0.46],[0.74,0.48],[0.19,0.58],[0.31,0.59],[0.45,0.57],
-    [0.58,0.59],[0.71,0.57],[0.81,0.60],[0.15,0.70],[0.28,0.71],[0.42,0.69],
-    [0.55,0.71],[0.68,0.70],[0.83,0.72],[0.22,0.82],[0.37,0.81],[0.51,0.83],
-    [0.65,0.82],[0.78,0.84]
-  ];
-  const LIGHT_COLORS = ['#ff4d4f','#ffd93d','#4ade80','#38bdf8','#f472b6','#fb923c'];
-
-  const appFrame = document.getElementById('app-frame');
-  const assets = { fondo: null, el: null, ella: null, cancion: null };
-  const bgImg = document.getElementById('bg-img');
-  const song = document.getElementById('song');
-  const elCanvas = document.getElementById('el-canvas');
-  const ellaCanvas = document.getElementById('ella-canvas');
-  const elWrap = document.getElementById('el-wrap');
-  const ellaWrap = document.getElementById('ella-wrap');
-  const sceneMap = document.getElementById('scene-map');
-  const fxCanvas = document.getElementById('fx-canvas');
-  const fxCtx = fxCanvas.getContext('2d');
-
-  let currentScene = 0;
-  let started = false;
-  let isSinging = false;
-  let fireBoostUntil = 0;
-  let treeLightsUntil = 0;
-  let bannerAlt = false;
-  let jumpscareTriggered = false;
-
-  function loadImage(src) {
-    return new Promise((res, rej) => {
-      const img = new Image();
-      img.onload = () => res(img);
-      img.onerror = rej;
-      img.src = src;
-    });
-  }
-  function checkAudio(src) {
-    return new Promise((res) => {
-      const a = new Audio();
-      const timer = setTimeout(() => res(null), 2500);
-      const done = (val) => { clearTimeout(timer); res(val); };
-      a.oncanplaythrough = () => done(src);
-      a.onloadedmetadata = () => done(src);
-      a.onerror = () => done(null);
-      a.src = src;
-      a.load();
-    });
-  }
-
-  async function tryAutoLoad() {
-    const missing = [];
-    await Promise.all([
-      loadImage('fondo.png').then(i => assets.fondo = i).catch(() => missing.push('fondo.png')),
-      loadImage('el.png').then(i => assets.el = i).catch(() => missing.push('el.png')),
-      loadImage('ella.png').then(i => assets.ella = i).catch(() => missing.push('ella.png')),
-      checkAudio('cancion.mp3').then(u => { if (u) assets.cancion = u; else missing.push('cancion.mp3'); })
-    ]);
-    updateLoaderUI();
-    if (missing.length === 0) {
-      initApp();
-    } else if (location.protocol === 'file:') {
-      showDiag('En file:// el navegador puede bloquear la carga automática. Selecciona los archivos o usa un servidor local.');
-    } else {
-      showDiag('Faltan por cargar: ' + missing.join(', '));
-    }
-  }
-
-  function updateLoaderUI() {
-    ['fondo','el','ella','cancion'].forEach(k => {
-      const lbl = document.getElementById('lbl-' + k);
-      const st = lbl.querySelector('.st');
-      if (assets[k]) { lbl.classList.add('ok'); st.textContent = 'Listo ✓'; }
-    });
-    document.getElementById('btn-start-manual').disabled =
-      !(assets.fondo && assets.el && assets.ella && assets.cancion);
-  }
-
-  document.querySelectorAll('#loader-screen input[type="file"]').forEach(inp => {
-    inp.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const key = inp.dataset.key;
-      const url = URL.createObjectURL(file);
-      if (key === 'cancion') assets.cancion = url;
-      else assets[key] = await loadImage(url);
-      updateLoaderUI();
-    });
-  });
-
-  document.getElementById('btn-start-manual').addEventListener('click', () => {
-    unlockAudio();
-    initApp();
-  });
-
-  function removeChromaGreen(img, targetCanvas) {
-    const w = img.naturalWidth || img.width;
-    const h = img.naturalHeight || img.height;
-    targetCanvas.width = w;
-    targetCanvas.height = h;
-    const ctx = targetCanvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, w, h);
-    try {
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        const maxRB = Math.max(r, b);
-        const greenDiff = g - maxRB;
-        if (greenDiff > 18 && g > 48) {
-          if (greenDiff > 48) d[i + 3] = 0;
-          else {
-            const alpha = 1 - (greenDiff - 18) / 30;
-            d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, alpha)));
-            d[i + 1] = Math.round(maxRB + (g - maxRB) * 0.25);
-          }
-        } else if (greenDiff > 8 && g > 65) {
-          d[i + 1] = Math.round(maxRB + (g - maxRB) * 0.55);
+        // Poner la fecha y hora actual en el input
+        function setNowDateTime() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('dateInput').value = now.toISOString().slice(0, 16);
         }
-      }
-      ctx.putImageData(imgData, 0, 0);
-    } catch (err) {
-      showDiag('Aviso croma: ' + err.message);
-    }
-  }
 
-  let audioCtx = null, fireGain = null, fireMaster = null;
-  function unlockAudio() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx && AC) audioCtx = new AC();
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    } catch (_) {}
-  }
-
-  function startFireAudio() {
-    if (!audioCtx || fireMaster) return;
-    try {
-      const bufferSize = audioCtx.sampleRate * 2;
-      const noiseBuf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const out = noiseBuf.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        out[i] = (lastOut + (0.04 * white)) / 1.04;
-        lastOut = out[i];
-        out[i] *= 2.8;
-      }
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = noiseBuf; noise.loop = true;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = 'lowpass'; filter.frequency.value = 520;
-      fireGain = audioCtx.createGain(); fireGain.gain.value = 0.08;
-      fireMaster = audioCtx.createGain(); fireMaster.gain.value = 0.9;
-      noise.connect(filter); filter.connect(fireGain); fireGain.connect(fireMaster); fireMaster.connect(audioCtx.destination);
-      noise.start();
-
-      setInterval(() => {
-        if (currentScene !== 2 || jumpscareTriggered || !audioCtx || audioCtx.state !== 'running') return;
-        const boost = performance.now() < fireBoostUntil;
-        if (Math.random() < (boost ? 0.72 : 0.24)) {
-          const t = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(900 + Math.random() * 1900, t);
-          osc.frequency.exponentialRampToValueAtTime(140, t + 0.025);
-          g.gain.setValueAtTime(boost ? 0.16 : 0.06, t);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
-          osc.connect(g); g.connect(fireMaster);
-          osc.start(t); osc.stop(t + 0.035);
+        // Cargar registros desde localStorage
+        function loadRecords() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                records = saved ? JSON.parse(saved) : [];
+                // Ordenar por fecha descendente (más recientes primero)
+                records.sort((a, b) => new Date(b.date) - new Date(a.date));
+            } catch (e) {
+                console.error("Error cargando datos:", e);
+                records = [];
+            }
         }
-      }, 105);
-    } catch (_) {}
-  }
 
-  function playGrinchScareSound() {
-    unlockAudio();
-    if (!audioCtx) return;
-    try {
-      const t = audioCtx.currentTime;
-      const osc1 = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc1.type = 'sawtooth';
-      osc2.type = 'square';
-      osc1.frequency.setValueAtTime(920, t);
-      osc1.frequency.exponentialRampToValueAtTime(210, t + 0.85);
-      osc2.frequency.setValueAtTime(1380, t);
-      osc2.frequency.exponentialRampToValueAtTime(340, t + 0.85);
-      g.gain.setValueAtTime(0.32, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-      osc1.connect(g); osc2.connect(g); g.connect(audioCtx.destination);
-      osc1.start(t); osc2.start(t);
-      osc1.stop(t + 0.95); osc2.stop(t + 0.95);
-    } catch (_) {}
-  }
+        // Guardar registros en localStorage
+        function saveRecords() {
+            try {
+                records.sort((a, b) => new Date(b.date) - new Date(a.date));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            } catch (e) {
+                showToast("Error al guardar en el dispositivo");
+            }
+        }
 
-  function initApp() {
-    if (started) return;
-    started = true;
-    bgImg.src = assets.fondo.src;
-    song.src = assets.cancion;
-    removeChromaGreen(assets.el, elCanvas);
-    removeChromaGreen(assets.ella, ellaCanvas);
+        // Clasificar tensión según valores estándar OMS
+        function getTensionStatus(sys, dia) {
+            if (sys < 90 || dia < 60) {
+                return { label: 'Baja', color: 'bg-blue-100 text-blue-700' };
+            } else if (sys < 120 && dia < 80) {
+                return { label: 'Óptima', color: 'bg-emerald-100 text-emerald-700' };
+            } else if (sys < 130 && dia < 85) {
+                return { label: 'Normal', color: 'bg-teal-100 text-teal-700' };
+            } else if (sys < 140 && dia < 90) {
+                return { label: 'Normal-Alta', color: 'bg-amber-100 text-amber-700' };
+            } else {
+                return { label: 'Alta (HTA)', color: 'bg-rose-100 text-rose-700' };
+            }
+        }
 
-    document.getElementById('loader-screen').classList.remove('active');
-    document.getElementById('scene1').classList.add('active');
-    currentScene = 1;
-    startScene1();
-  }
+        // Manejar el envío del formulario
+        document.getElementById('tensionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const sys = parseInt(document.getElementById('sysInput').value);
+            const dia = parseInt(document.getElementById('diaInput').value);
+            const pulse = parseInt(document.getElementById('pulseInput').value);
+            const date = document.getElementById('dateInput').value;
+            const note = document.getElementById('noteInput').value.trim();
 
-  function startScene1() {
-    const canvas = document.getElementById('scene1-canvas');
-    const ctx = canvas.getContext('2d');
-    let W = appFrame.clientWidth || window.innerWidth;
-    let H = appFrame.clientHeight || window.innerHeight;
-    let phase = 'intro';
-    const startTime = performance.now();
-    let stars = [];
-    const snowflakes = Array.from({ length: 90 }, () => ({
-      x: Math.random() * W, y: Math.random() * H,
-      r: 1.2 + Math.random() * 2.8, vy: 28 + Math.random() * 52,
-      vx: -10 + Math.random() * 20, a: 0.35 + Math.random() * 0.6
-    }));
+            if (!sys || !dia || !pulse || !date) {
+                showToast("Por favor, completa los valores");
+                return;
+            }
 
-    function resize() {
-      const DPR = Math.min(window.devicePixelRatio || 1, 2);
-      W = appFrame.clientWidth || window.innerWidth;
-      H = appFrame.clientHeight || window.innerHeight;
-      canvas.width = W * DPR; canvas.height = H * DPR;
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    }
-    resize();
-    window.addEventListener('resize', resize);
+            const newRecord = {
+                id: Date.now().toString(),
+                date: date,
+                sys: sys,
+                dia: dia,
+                pulse: pulse,
+                note: note
+            };
 
-    function drawText(text, fs, yCenter, alpha = 1) {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = `800 ${fs}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#f5d380';
-      ctx.shadowColor = 'rgba(245,211,128,0.65)';
-      ctx.shadowBlur = 18;
-      const words = text.split(' '), lines = [];
-      let line = '';
-      for (const word of words) {
-        const test = line ? line + ' ' + word : word;
-        if (ctx.measureText(test).width > W * 0.86 && line) { lines.push(line); line = word; }
-        else line = test;
-      }
-      if (line) lines.push(line);
-      const lh = fs * 1.18, startY = yCenter - ((lines.length - 1) * lh) / 2;
-      lines.forEach((l, i) => ctx.fillText(l, W / 2, startY + i * lh));
-      ctx.restore();
-    }
+            records.unshift(newRecord);
+            saveRecords();
+            renderAll();
 
-    function createExplosion() {
-      const off = document.createElement('canvas');
-      off.width = W; off.height = H;
-      const octx = off.getContext('2d');
-      const fs = Math.min(Math.max(W * 0.095, 30), 54);
-      octx.font = `800 ${fs}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-      octx.textAlign = 'center'; octx.textBaseline = 'middle'; octx.fillStyle = '#fff';
-      const words = 'ZORIONAK ETA URTE BERRI ON 2027'.split(' '), lines = [];
-      let line = '';
-      for (const word of words) {
-        const test = line ? line + ' ' + word : word;
-        if (octx.measureText(test).width > W * 0.86 && line) { lines.push(line); line = word; }
-        else line = test;
-      }
-      if (line) lines.push(line);
-      const lh = fs * 1.18, startY = H * 0.44 - ((lines.length - 1) * lh) / 2;
-      lines.forEach((l, i) => octx.fillText(l, W / 2, startY + i * lh));
-      const data = octx.getImageData(0, 0, W, H).data;
-      const step = Math.max(5, Math.floor(Math.min(W, H) / 95));
-      stars = [];
-      for (let y = 0; y < H; y += step) {
-        for (let x = 0; x < W; x += step) {
-          if (data[(y * W + x) * 4 + 3] > 140) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = 45 + Math.random() * 195;
-            stars.push({
-              x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 35,
-              size: 1.8 + Math.random() * 3.2, life: 1, color: Math.random() < 0.7 ? '#fde68a' : '#fff'
+            // Limpiar campos numéricos y actualizar hora
+            document.getElementById('sysInput').value = '';
+            document.getElementById('diaInput').value = '';
+            document.getElementById('pulseInput').value = '';
+            document.getElementById('noteInput').value = '';
+            setNowDateTime();
+            
+            showToast("Medición guardada correctamente");
+        });
+
+        // Eliminar un registro individual
+        function deleteRecord(id) {
+            records = records.filter(r => r.id !== id);
+            saveRecords();
+            renderAll();
+            showToast("Registro eliminado");
+        }
+
+        // Renderizar toda la interfaz
+        function renderAll() {
+            renderSummary();
+            renderList();
+            renderChart();
+        }
+
+        // Actualizar tarjetas de resumen
+        function renderSummary() {
+            const lastSysDiaEl = document.getElementById('lastSysDia');
+            const lastPulseEl = document.getElementById('lastPulse');
+            const lastStatusEl = document.getElementById('lastStatusBadge');
+            const avgEl = document.getElementById('avgSysDia');
+
+            if (records.length === 0) {
+                lastSysDiaEl.textContent = '--/--';
+                lastPulseEl.textContent = '--';
+                lastStatusEl.textContent = 'Sin datos';
+                lastStatusEl.className = 'mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 w-fit';
+                avgEl.textContent = '--/--';
+                return;
+            }
+
+            const latest = records[0];
+            lastSysDiaEl.textContent = `${latest.sys}/${latest.dia}`;
+            lastPulseEl.textContent = latest.pulse;
+
+            const status = getTensionStatus(latest.sys, latest.dia);
+            lastStatusEl.textContent = status.label;
+            lastStatusEl.className = `mt-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold w-fit ${status.color}`;
+
+            // Calcular media
+            const totalSys = records.reduce((acc, r) => acc + r.sys, 0);
+            const totalDia = records.reduce((acc, r) => acc + r.dia, 0);
+            avgEl.textContent = `${Math.round(totalSys / records.length)}/${Math.round(totalDia / records.length)}`;
+        }
+
+        // Renderizar lista de historial
+        function renderList() {
+            const container = document.getElementById('recordsList');
+            container.innerHTML = '';
+
+            if (records.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-slate-400">
+                        <i class="fa-solid fa-heart-circle-plus text-3xl mb-2 text-slate-300"></i>
+                        <p class="text-sm font-medium">Aún no hay registros</p>
+                        <p class="text-xs mt-1">Añade tu primera toma arriba o importa tu JSON en ajustes.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            records.forEach(r => {
+                const status = getTensionStatus(r.sys, r.dia);
+                const dateObj = new Date(r.date);
+                const dateStr = dateObj.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+                const timeStr = dateObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+                const row = document.createElement('div');
+                row.className = 'p-4 flex items-center justify-between hover:bg-slate-50 transition';
+                row.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-lg font-extrabold text-slate-800">${r.sys}/${r.dia}</span>
+                            <span class="text-xs font-semibold text-rose-500 flex items-center">
+                                <i class="fa-solid fa-heart text-[10px] mr-1"></i>${r.pulse}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${status.color}">
+                                ${status.label}
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-500 flex items-center space-x-2">
+                            <span>${dateStr} · ${timeStr}</span>
+                            ${r.note ? `<span class="text-slate-400">• ${r.note}</span>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="deleteRecord('${r.id}')" class="p-2 text-slate-300 hover:text-rose-500 active:scale-90 transition">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                `;
+                container.appendChild(row);
             });
-          }
         }
-      }
-    }
 
-    let last = performance.now();
-    function loop(now) {
-      if (currentScene !== 1) return;
-      const dt = Math.min((now - last) / 1000, 0.05); last = now;
-      const elapsed = (now - startTime) / 1000;
-      ctx.clearRect(0, 0, W, H);
+        // Renderizar gráfico con Chart.js
+        function renderChart() {
+            const ctx = document.getElementById('tensionChart').getContext('2d');
+            
+            // Tomar los últimos 15 registros en orden cronológico (izquierda a derecha)
+            const chartData = [...records].slice(0, 15).reverse();
+            
+            const labels = chartData.map(r => {
+                const d = new Date(r.date);
+                return `${d.getDate()}/${d.getMonth() + 1}`;
+            });
+            const sysData = chartData.map(r => r.sys);
+            const diaData = chartData.map(r => r.dia);
 
-      for (const s of snowflakes) {
-        s.x += s.vx * dt; s.y += s.vy * dt;
-        if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
-        ctx.fillStyle = `rgba(255,255,255,${s.a})`;
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-      }
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
 
-      if (phase === 'intro') {
-        drawText('ZORIONAK ETA URTE BERRI ON 2027', Math.min(Math.max(W * 0.095, 30), 54), H * 0.44, Math.min(1, elapsed / 0.6));
-        if (elapsed >= 3.0) { phase = 'explode'; createExplosion(); }
-      } else {
-        const expElapsed = elapsed - 3.0;
-        for (const p of stars) {
-          p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 40 * dt; p.vx *= 0.985; p.life -= dt * 0.55;
-          if (p.life > 0) {
-            ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          }
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Sistólica (Alta)',
+                            data: sysData,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.1)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'Diastólica (Baja)',
+                            data: diaData,
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.08)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 11 } }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            suggestedMin: 50,
+                            suggestedMax: 160,
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
         }
-        if (expElapsed > 0.65) {
-          drawText('FELICES FIESTAS', Math.min(Math.max(W * 0.125, 38), 68), H * 0.44, Math.min(1, (expElapsed - 0.65) / 0.95));
+
+        // Exportar a PDF usando jsPDF
+        function exportPDF() {
+            if (records.length === 0) {
+                showToast("No hay datos para exportar");
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(18);
+            doc.text("Informe de Control de Tensión", 14, 20);
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Generado el: ${new Date().toLocaleDateString('es-ES')}`, 14, 27);
+
+            const tableRows = records.map(r => {
+                const d = new Date(r.date);
+                const status = getTensionStatus(r.sys, r.dia).label;
+                return [
+                    d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+                    r.sys + ' mmHg',
+                    r.dia + ' mmHg',
+                    r.pulse + ' bpm',
+                    status,
+                    r.note || ''
+                ];
+            });
+
+            doc.autoTable({
+                startY: 34,
+                head: [['Fecha y Hora', 'Sistólica', 'Diastólica', 'Pulso', 'Estado', 'Notas']],
+                body: tableRows,
+                theme: 'striped',
+                headStyles: { fillColor: [244, 63, 94] }
+            });
+
+            doc.save('control_tension.pdf');
+            showToast("PDF generado correctamente");
         }
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
 
-    document.getElementById('btn-continue').addEventListener('click', goToScene2, { once: true });
-    document.getElementById('scene1').addEventListener('click', goToScene2, { once: true });
-  }
+        // Exportar copia de seguridad en JSON
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(records, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", "tension.json");
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            showToast("Copia JSON descargada");
+        }
 
-  function goToScene2() {
-    if (currentScene === 2) return;
-    unlockAudio();
-    const s1 = document.getElementById('scene1'), s2 = document.getElementById('scene2');
-    s2.classList.add('active'); s1.classList.add('fade-out'); currentScene = 2;
-    layoutSceneMap(); startFireAudio(); startScene2FX();
-    setTimeout(() => s1.classList.remove('active'), 850);
-    setTimeout(() => document.getElementById('scene2-hint').classList.add('visible'), 3000);
-  }
+        // Importar tension.json (compatible con formatos simples de arrays)
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
-  function layoutSceneMap() {
-    const sw = appFrame.clientWidth || window.innerWidth;
-    const sh = appFrame.clientHeight || window.innerHeight;
-    const iw = assets.fondo ? (assets.fondo.naturalWidth || assets.fondo.width) : 3;
-    const ih = assets.fondo ? (assets.fondo.naturalHeight || assets.fondo.height) : 4;
-    const scale = Math.max(sw / iw, sh / ih);
-    const rw = iw * scale, rh = ih * scale, rx = (sw - rw) / 2, ry = (sh - rh) / 2;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        // Normalizar campos si vienen de otra estructura
+                        const normalized = imported.map((item, idx) => ({
+                            id: item.id ? String(item.id) : (Date.now() + idx).toString(),
+                            date: item.date || item.fecha || new Date().toISOString().slice(0, 16),
+                            sys: parseInt(item.sys || item.sistolica || item.alta || 120),
+                            dia: parseInt(item.dia || item.diastolica || item.baja || 80),
+                            pulse: parseInt(item.pulse || item.pulso || 70),
+                            note: item.note || item.nota || ''
+                        }));
+                        records = normalized;
+                        saveRecords();
+                        renderAll();
+                        closeSettingsModal();
+                        showToast(`Importados ${normalized.length} registros`);
+                    } else {
+                        showToast("El formato JSON no es una lista válida");
+                    }
+                } catch (err) {
+                    showToast("Error al leer el archivo JSON");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
 
-    sceneMap.style.left = rx + 'px'; sceneMap.style.top = ry + 'px';
-    sceneMap.style.width = rw + 'px'; sceneMap.style.height = rh + 'px';
-    fxCanvas.width = rw; fxCanvas.height = rh;
+        // Borrar todos los datos (sin alert/confirm)
+        let clearConfirmStep = false;
+        function confirmClearAll() {
+            const btn = event.currentTarget;
+            if (!clearConfirmStep) {
+                clearConfirmStep = true;
+                btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Pulsa otra vez para borrar todo</span>';
+                setTimeout(() => {
+                    clearConfirmStep = false;
+                    btn.innerHTML = '<i class="fa-solid fa-trash"></i><span>Borrar todos los datos</span>';
+                }, 4000);
+            } else {
+                records = [];
+                saveRecords();
+                renderAll();
+                closeSettingsModal();
+                showToast("Todos los datos han sido borrados");
+            }
+        }
 
-    const pairs = [
-      ['window', document.getElementById('window-zone')],
-      ['fire', document.getElementById('fire-zone')],
-      ['tree', document.getElementById('tree-zone')],
-      ['sock1', document.getElementById('sock1-zone')],
-      ['sock2', document.getElementById('sock2-zone')],
-      ['sock3', document.getElementById('sock3-zone')],
-      ['el', elWrap],
-      ['ella', ellaWrap]
-    ];
-    for (const [k, dom] of pairs) {
-      const cfg = LAYOUT[k];
-      dom.style.left = (cfg.x * 100) + '%';
-      dom.style.top = (cfg.y * 100) + '%';
-      dom.style.width = (cfg.w * 100) + '%';
-      dom.style.height = (cfg.h * 100) + '%';
-    }
-  }
-  window.addEventListener('resize', () => { if (currentScene === 2) layoutSceneMap(); });
+        // Controles del modal y notificaciones
+        function openSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
-  // Alternar letrero superior
-  const neonBanner = document.getElementById('neon-banner');
-  const neonContent = document.getElementById('neon-content');
-  neonBanner.addEventListener('click', (e) => {
-    e.stopPropagation();
-    bannerAlt = !bannerAlt;
-    if (bannerAlt) {
-      neonContent.textContent = 'De parte de ASIER e IZASKUN';
-    } else {
-      neonContent.innerHTML = 'Feliz Navidad<span class="neon-sub">Eguberri on</span>';
-    }
-  });
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
 
-  // Susto del Grinch al tocar la ventana
-  function drawGrinch() {
-    const gc = document.getElementById('grinch-canvas');
-    const w = appFrame.clientWidth || 420;
-    const h = appFrame.clientHeight || 780;
-    gc.width = w; gc.height = h;
-    const ctx = gc.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-
-    const cx = w * 0.5, cy = h * 0.54;
-    ctx.fillStyle = '#4ea822';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, w * 0.34, h * 0.36, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#1f4d0c';
-    ctx.lineWidth = Math.max(10, w * 0.035);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - w * 0.25, cy - h * 0.14);
-    ctx.lineTo(cx - w * 0.04, cy - h * 0.03);
-    ctx.moveTo(cx + w * 0.25, cy - h * 0.14);
-    ctx.lineTo(cx + w * 0.04, cy - h * 0.03);
-    ctx.stroke();
-
-    [-1, 1].forEach((dir) => {
-      const ex = cx + dir * w * 0.125;
-      const ey = cy - h * 0.02;
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, w * 0.075, h * 0.042, dir * -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.fillStyle = '#090d08';
-      ctx.beginPath();
-      ctx.arc(ex + dir * 4, ey, w * 0.022, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    ctx.fillStyle = '#2b060c';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + h * 0.16, w * 0.22, h * 0.11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    for (let i = -4; i <= 4; i++) {
-      const tx = cx + i * (w * 0.042);
-      ctx.beginPath();
-      ctx.moveTo(tx - 8, cy + h * 0.065);
-      ctx.lineTo(tx + 8, cy + h * 0.065);
-      ctx.lineTo(tx, cy + h * 0.125);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-
-  document.getElementById('window-zone').addEventListener('click', () => {
-    if (jumpscareTriggered) return;
-    jumpscareTriggered = true;
-    song.pause();
-    drawGrinch();
-    const js = document.getElementById('grinch-jumpscare');
-    js.classList.add('active');
-    playGrinchScareSound();
-
-    setTimeout(() => {
-      try { window.close(); } catch (_) {}
-      js.classList.remove('active');
-      document.getElementById('scene2').classList.remove('active');
-      document.getElementById('closed-screen').classList.add('active');
-    }, 1250);
-  });
-
-  document.getElementById('btn-reopen').addEventListener('click', () => {
-    jumpscareTriggered = false;
-    document.getElementById('closed-screen').classList.remove('active');
-    document.getElementById('scene2').classList.add('active');
-  });
-
-  document.getElementById('fire-zone').addEventListener('click', () => {
-    unlockAudio();
-    fireBoostUntil = performance.now() + 2000;
-    if (fireGain && audioCtx) {
-      const t = audioCtx.currentTime;
-      fireGain.gain.cancelScheduledValues(t);
-      fireGain.gain.setValueAtTime(0.08, t);
-      fireGain.gain.linearRampToValueAtTime(0.25, t + 0.15);
-      fireGain.gain.linearRampToValueAtTime(0.08, t + 2.0);
-    }
-  });
-
-  document.getElementById('tree-zone').addEventListener('click', () => {
-    unlockAudio();
-    treeLightsUntil = performance.now() + 10000;
-  });
-
-  ['sock1-zone', 'sock2-zone', 'sock3-zone'].forEach((id) => {
-    const el = document.getElementById(id);
-    el.addEventListener('click', () => {
-      unlockAudio();
-      el.classList.toggle('stuffed');
-    });
-  });
-
-  function toggleSong() {
-    unlockAudio();
-    isSinging = !isSinging;
-    if (isSinging) {
-      song.play().catch(() => {});
-      elWrap.classList.replace('idle', 'singing');
-      ellaWrap.classList.replace('idle', 'singing');
-    } else {
-      song.pause();
-      elWrap.classList.replace('singing', 'idle');
-      ellaWrap.classList.replace('singing', 'idle');
-    }
-  }
-  elWrap.addEventListener('click', toggleSong);
-  ellaWrap.addEventListener('click', toggleSong);
-
-  let sparks = [], notes = [];
-  const NOTE_GLYPHS = ['♪', '♫', '♬'];
-
-  function startScene2FX() {
-    let last = performance.now(), noteTimer = 0;
-    function frame(now) {
-      if (currentScene !== 2 || jumpscareTriggered) return;
-      const dt = Math.min((now - last) / 1000, 0.05); last = now;
-      const W = fxCanvas.width, H = fxCanvas.height;
-      fxCtx.clearRect(0, 0, W, H);
-
-      const f = LAYOUT.fire, fx = f.x * W, fy = f.y * H, fw = f.w * W, fh = f.h * H;
-      const boost = now < fireBoostUntil, intensity = boost ? 1.85 : 1.0;
-      const glowR = fw * (boost ? 1.45 : 1.05);
-      const grd = fxCtx.createRadialGradient(fx + fw * 0.45, fy + fh * 0.72, 4, fx + fw * 0.45, fy + fh * 0.65, glowR);
-      grd.addColorStop(0, boost ? 'rgba(255,165,40,0.52)' : 'rgba(255,130,30,0.32)');
-      grd.addColorStop(1, 'rgba(255,100,0,0)');
-      fxCtx.fillStyle = grd; fxCtx.beginPath(); fxCtx.arc(fx + fw * 0.45, fy + fh * 0.65, glowR, 0, Math.PI * 2); fxCtx.fill();
-
-      const flameCount = boost ? 11 : 6;
-      for (let i = 0; i < flameCount; i++) {
-        const px = fx + fw * (0.18 + (i / flameCount) * 0.58) + Math.sin(now * 0.008 + i * 2) * (fw * 0.05);
-        const hFlame = fh * (0.28 + Math.random() * 0.34) * intensity, wFlame = fw * (0.12 + Math.random() * 0.08);
-        const fg = fxCtx.createLinearGradient(px, fy + fh * 0.85, px, fy + fh * 0.85 - hFlame);
-        fg.addColorStop(0, 'rgba(255,80,10,0.82)'); fg.addColorStop(0.55, 'rgba(255,190,40,0.78)'); fg.addColorStop(1, 'rgba(255,240,170,0)');
-        fxCtx.fillStyle = fg; fxCtx.beginPath(); fxCtx.ellipse(px, fy + fh * 0.85 - hFlame * 0.45, wFlame, hFlame * 0.55, 0, 0, Math.PI * 2); fxCtx.fill();
-      }
-      if (Math.random() < (boost ? 0.85 : 0.32)) {
-        sparks.push({ x: fx + fw * (0.2 + Math.random() * 0.55), y: fy + fh * 0.65, vx: (-18 + Math.random() * 36) * intensity, vy: -(38 + Math.random() * 85) * intensity, r: 1.4 + Math.random() * 2.2, life: 0.7 + Math.random() * 0.8 });
-      }
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-        if (s.life <= 0) { sparks.splice(i, 1); continue; }
-        fxCtx.fillStyle = `rgba(255,210,90,${Math.max(0, s.life)})`;
-        fxCtx.beginPath(); fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); fxCtx.fill();
-      }
-
-      if (now < treeLightsUntil) {
-        const t = LAYOUT.tree, tx = t.x * W, ty = t.y * H, tw = t.w * W, th = t.h * H;
-        TREE_LIGHTS.forEach(([lx, ly], idx) => {
-          const blink = Math.sin(now * 0.011 + idx * 1.45);
-          if (blink <= -0.25) return;
-          const bx = tx + lx * tw, by = ty + ly * th;
-          const colorShift = Math.floor(now / 550 + idx) % LIGHT_COLORS.length;
-          const col = LIGHT_COLORS[colorShift];
-          const rGlow = Math.max(10, tw * 0.068) * (0.75 + 0.35 * Math.max(0, blink));
-          const lg = fxCtx.createRadialGradient(bx, by, 1, bx, by, rGlow);
-          lg.addColorStop(0, col); lg.addColorStop(1, 'rgba(0,0,0,0)');
-          fxCtx.fillStyle = lg; fxCtx.beginPath(); fxCtx.arc(bx, by, rGlow, 0, Math.PI * 2); fxCtx.fill();
-          fxCtx.fillStyle = '#fff'; fxCtx.beginPath(); fxCtx.arc(bx, by, Math.max(2, tw * 0.013), 0, Math.PI * 2); fxCtx.fill();
-        });
-      }
-
-      if (isSinging && (noteTimer -= dt) <= 0) {
-        noteTimer = 0.34;
-        const target = Math.random() < 0.5 ? LAYOUT.el : LAYOUT.ella;
-        notes.push({
-          x: (target.x + target.w * (0.3 + Math.random() * 0.4)) * W,
-          y: (target.y + target.h * 0.14) * H,
-          vx: -18 + Math.random() * 36,
-          vy: -(45 + Math.random() * 35),
-          life: 1.6,
-          glyph: NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)]
-        });
-      }
-      fxCtx.font = `bold ${Math.max(20, W * 0.048)}px sans-serif`; fxCtx.textAlign = 'center';
-      for (let i = notes.length - 1; i >= 0; i--) {
-        const n = notes[i]; n.x += n.vx * dt; n.y += n.vy * dt; n.life -= dt * 0.72;
-        if (n.life <= 0) { notes.splice(i, 1); continue; }
-        fxCtx.save(); fxCtx.globalAlpha = Math.max(0, Math.min(1, n.life)); fxCtx.fillStyle = '#fde68a';
-        fxCtx.fillText(n.glyph, n.x, n.y); fxCtx.restore();
-      }
-
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  tryAutoLoad();
-})();
-</script>
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+    </script>
 </body>
 </html>
